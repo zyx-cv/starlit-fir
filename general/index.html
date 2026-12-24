@@ -1,0 +1,127 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>送你一棵圣诞树 🎄</title>
+<style>*{margin:0}body{background:#020816;overflow:hidden}canvas{display:block;touch-action:none}</style>
+<canvas aria-label="圣诞快乐，轻触屏幕绽放烟花"></canvas>
+<audio id="music" src="../snow.mp3" autoplay loop preload="auto" playsinline></audio>
+<script>
+(()=>{
+ const song=document.querySelector('#music');
+ function play(){
+  if(document.hidden||!song.paused)return;
+  try{const result=song.play();if(result)result.catch(()=>{})}catch(e){}
+ }
+ song.addEventListener('canplay',play,{once:true});
+ document.addEventListener('WeixinJSBridgeReady',play,true);
+ for(const ev of ['touchstart','touchend','click'])document.addEventListener(ev,play,{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)song.pause();else play()});
+ window.addEventListener('pageshow',play);
+ window.addEventListener('load',play,{once:true});
+ play()
+})();
+</script>
+<script>
+const wish='愿你岁岁平安，夜夜有星光';
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),{sin,cos,PI,pow}=Math;
+let seed=1125,W,H,S;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function resize(){
+ let d=Math.min(2,devicePixelRatio,1500/innerWidth,2200/innerHeight);
+ canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+ canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+ S=Math.min(canvas.width/530,canvas.height/960);W=canvas.width/S;H=canvas.height/S;
+ c.setTransform(S,0,0,S,canvas.width/2,canvas.height/2-480*S)
+}
+onresize=resize;resize()
+const clamp=x=>Math.min(1,Math.max(0,x)),tau=2*PI;
+function disc(x,y,r,color,a=1){
+ c.globalAlpha=clamp(a);c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+}
+function glow(x,y,r,color,a=1,scale=1){
+ c.save();c.translate(x,y);c.scale(1,scale);
+ let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,color);g.addColorStop(.34,color+'60');g.addColorStop(1,color+'00');disc(0,0,r,g,a);c.restore()
+}
+function flare(x,y,r,a=1){
+ glow(x,y,r*1.3,'#ff9a32',a*.66);c.globalAlpha=clamp(a);c.fillStyle='#fff9ce';c.beginPath();
+ for(let i=0;i<8;i++){let l=i%2?r*.095:r;c.lineTo(x+cos(i*PI/4)*l*.72,y+sin(i*PI/4)*l)}c.fill()
+}
+const snow=Array.from({length:370},()=>[rand(),rand(),rand()**3,rand()*tau]);
+const floor=Array.from({length:1100},()=>{let a=rand()*tau,r=rand()**.6;return [245*r*cos(a),766+49*r*sin(a),rand(),a]})
+// Each drooping branch carries several sprays of needles.
+const pine=[],balls=[];
+for(let j=0;j<14;j++){
+ let u=j/14,n=34-j*1.55;
+ for(let k=0;k<n;k++){
+ let a=tau*(k+rand()*.7)/n,rad=(204*(1-u)**.86)*(1-.21*rand()),h=u+.16*(1-u)+.014*rand();
+ for(let i=0;i<53;i++){
+ let q=rand()**.65,b=a+(rand()-.5)*.32,r=rad*q;
+ let v=h-(.15*(1-u)+.021)*q**1.4+rand()*.055*(1-u*.7);
+ pine.push([v,r,b,rand(),rand()*2+.45,q])
+ }
+ if(rand()<.32)balls.push([u+rand()*.053,rad*.98,a,3+rand()*4,rand()<.53])
+ }}
+const dust=Array.from({length:2200},()=>[rand(),rand()-.5,rand()-.5,rand()]);
+let bursts=[];
+function burst(x,y,t){bursts.push([x,y,t]);bursts=bursts.slice(-10)}
+let time=0;
+canvas.onpointerdown=e=>burst((e.clientX/innerWidth-.5)*W,480+(e.clientY/innerHeight-.5)*H,time)
+function draw(t){
+ time=t;let p=clamp(t/5.6),rot=t*.38,lit=clamp((t-5.4)*2),front=p*1.08;
+ c.globalAlpha=1;c.fillStyle='#020816';c.fillRect(-W/2,480-H/2,W,H);
+ glow(0,496,580,'#074265',.76);glow(0,640,318,'#007e76',.34);
+ for(let [x,y,z,b] of snow){
+ let Y=(y*H+t*(10+44*z))%H+480-H/2,X=(x-.5)*W+13*sin(b+t);
+ disc(X,Y,.45+2.3*z,'#e1f8ff',.49+.3*sin(b+t*2));if(z>.92)glow(X,Y,10,'#8bdfff',.28)
+ }
+ glow(0,767,285,'#58e7f1',.63,.223);
+ for(let [x,y,r,a] of floor)disc(x,y,r*1.32,'#b2ffff',r*(.53+.4*sin(t*2+a+x)))
+ for(let [v,r,a,l,size,q] of pine){
+ if(v>front)continue;
+ let z=sin(a+rot),x=r*cos(a+rot),y=752-524*v+z*r*.16;
+ disc(x,y,size,l>.965?'#caffec':l>.78?'#46ffe2':l>.42?'#04cfac':'#009584',(.29+.26*z+.24*q)*clamp((front-v)*24))
+ }
+ function path(v,offset=0){
+ let r=218*(1-v)**.88,a=v*5.3*tau+rot+offset;
+ return [r*cos(a),756-532*v+r*.18*sin(a),sin(a)]
+ }
+ for(let [v,r,a,s,red] of balls){
+ let z=sin(a+rot);if(z<.05||v>front)continue;
+ let x=r*cos(a+rot),y=752-524*v+z*r*.16;
+ glow(x,y,s*3,red?'#ff1834':'#ffad22',.59);
+ let g=c.createRadialGradient(x-s*.3,y-s*.4,0,x,y,s);
+ ['#fffad9',red?'#ff4753':'#ffcf59',red?'#90052b':'#b95608'].forEach((col,i)=>g.addColorStop(i/2,col));disc(x,y,s,g,z*2)
+ }
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<=800*p;i++){
+ let [x,y,z]=path(i/800),a=.52+.44*z;
+ if(i%4===0)glow(x,y,15,'#ff7812',a*.62);
+ disc(x,y,1.38,'#ffda72',a);
+ if(i%23===0)flare(x,y,5+7*(.5+.5*sin(i+t*4)),a)
+ }
+ for(let [v,b,d,f] of dust){
+ if(v>p)continue;
+ let [x,y,z]=path(v,b*.23);disc(x+b*8,y+d*19,f*1.65,'#ffca59',(.52+.45*z)*(.75+.25*sin(t*3+v*200)))
+ }
+ let [x,y]=path(p);flare(x,y,34+7*sin(t*7),1-lit);glow(x,y,76,"#ffac35",.75*(1-lit));
+ if(lit){
+ c.save();c.translate(0,221);c.scale(lit,lit);glow(0,0,105,'#ffac28',.82);
+ c.globalCompositeOperation="source-over";c.fillStyle="#ffcf55";c.globalAlpha=1;c.beginPath();
+ for(let i=0;i<10;i++){let a=i*PI/5-PI/2,r=i%2?15:33;c.lineTo(cos(a)*r,sin(a)*r)}c.fill();flare(0,0,19+4*sin(t*3));c.restore()
+ }
+ for(let [X,Y,start] of [[-165,282,5.65],[164,338,6.1],[-183,404,8.8],[155,246,9.4],...bursts]){
+ let u=(t-start)/1.8;if(u<0||u>1)continue;
+ for(let i=0;i<68;i++){
+ let a=i*2.4,r=(1-(1-u)**3)*(45+37*sin(i*13)**2),x=X+r*cos(a),y=Y+r*sin(a)+45*u*u;
+ disc(x,y,1.65,i%3?'#ffce69':'#ffc1cb',1-u);if(i%7===0)flare(x,y,8,1-u)
+ }}
+ c.globalCompositeOperation='source-over';c.textAlign='center';
+ c.shadowColor='#ffae45';c.shadowBlur=4*S;c.fillStyle='#ffebbd';
+ c.globalAlpha=1;c.font='bold 49px "Times New Roman",Times,serif';
+ c.fillText('Merry Christmas',0,118,448);
+ c.shadowBlur=12*S;c.fillStyle="#ffe3a3";
+ c.globalAlpha=clamp((t-5.65)*1.3);c.font='26px "Songti SC",serif';
+ c.fillText(wish.split('').join(' '),0,878,460);c.shadowBlur=0;
+ if(!capture&&t>7){c.globalAlpha=.72;c.fillStyle='#c0deeb';c.font='17px sans-serif';c.fillText('轻触屏幕，放一朵烟花',0,924)}
+}
+const capture=location.hash==='#render',start=performance.now();
+function loop(now){draw((now-start)/1000);requestAnimationFrame(loop)}
+if(!capture)requestAnimationFrame(loop)
+</script></html>
