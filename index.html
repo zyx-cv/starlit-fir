@@ -1,37 +1,23 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>送你一棵圣诞树 🎄</title>
 <style>*{margin:0}body{background:#020816;overflow:hidden}canvas{display:block;touch-action:none}</style>
-<canvas aria-label="圣诞快乐，轻触屏幕绽放烟花"></canvas><style>
-#toggle{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top));z-index:2;background:#051326cc;color:#ffe4ac;border:1px solid #ffda8055;border-radius:24px;padding:9px 13px;font:14px system-ui;cursor:pointer}
-</style>
+<canvas aria-label="圣诞快乐，轻触屏幕绽放烟花"></canvas>
 <audio id="music" src="snow.mp3" autoplay loop preload="auto" playsinline></audio>
-<button id="toggle" type="button">♫ 开启音乐</button>
 <script>
 (()=>{
- const song=document.querySelector('#music'),btn=document.querySelector('#toggle');
- let enabled=true;
- function sync(){
-  let playing=!song.paused;
-  
-  btn.textContent=playing?'♫ 暂停音乐':'♫ 开启音乐';
-  btn.setAttribute('aria-pressed',String(playing))
- }
+ const song=document.querySelector('#music');
  function play(){
-  if(!enabled||document.hidden||!song.paused)return;
-  try{let p=song.play();if(p)p.catch(sync)}catch(e){sync()}
+  if(document.hidden||!song.paused)return;
+  try{const result=song.play();if(result)result.catch(()=>{})}catch(e){}
  }
- song.onplaying=song.onpause=sync;
  song.addEventListener('canplay',play,{once:true});
- window.addEventListener('load',play,{once:true});
- btn.onclick=()=>{enabled=song.paused;song.autoplay=enabled;if(enabled)play();else song.pause()};
  document.addEventListener('WeixinJSBridgeReady',play,true);
- if(window.WeixinJSBridge)play();
- for(let ev of ['touchstart','touchend','click'])document.querySelector('canvas').addEventListener(ev,play,{passive:true});
+ for(const ev of ['touchstart','touchend','click'])document.addEventListener(ev,play,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)song.pause();else play()});
  window.addEventListener('pageshow',play);
+ window.addEventListener('load',play,{once:true});
  play()
 })();
 </script>
-
 <script>
 const wish='愿你岁岁平安，夜夜有星光';
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),{sin,cos,PI,pow}=Math;
@@ -128,8 +114,11 @@ function draw(t){
  }}
  c.globalCompositeOperation='source-over';c.textAlign='center';
  c.shadowColor='#ffae45';c.shadowBlur=12*S;c.fillStyle='#ffe3a3';
- c.globalAlpha=1;c.font='italic 57px "Snell Roundhand","Apple Chancery",serif';
- c.fillText('Merry Christmas',0,113,455);
+ c.globalAlpha=1;c.font='italic 52px "Snell Roundhand","Apple Chancery",serif';
+ const greeting='Merry Christmas,Liu Qiuyu'.split(',');
+ c.fillText(greeting[0]+',',0,98,448);
+ c.font='italic 46px "Snell Roundhand","Apple Chancery",serif';
+ c.fillText(greeting[1],0,151,380);
  c.globalAlpha=clamp((t-5.65)*1.3);c.font='26px "Songti SC",serif';
  c.fillText(wish.split('').join(' '),0,878,460);c.shadowBlur=0;
  if(!capture&&t>7){c.globalAlpha=.72;c.fillStyle='#c0deeb';c.font='17px sans-serif';c.fillText('轻触屏幕，放一朵烟花',0,924)}
